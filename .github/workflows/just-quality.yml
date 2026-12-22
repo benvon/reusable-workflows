@@ -23,13 +23,17 @@ jobs:
         working-directory: ${{ inputs.working_directory }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Install ripgrep
         run: brew install ripgrep
 
       - name: Install just
-        uses: taiki-e/install-action@just
+        uses: taiki-e/install-action@739d34cbb7484f0171edcdac457bbdc6f9c8476c # just
+        with:
+          tool: just
 
       - name: Run quality command
-        run: ${{ inputs.quality_command }}
+        env:
+          QUALITY_COMMAND: ${{ inputs.quality_command }}
+        run: bash -e -c "$QUALITY_COMMAND"

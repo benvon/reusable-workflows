@@ -56,6 +56,14 @@ const context = { repo: { owner: 'example', repo: 'caller' } };
 let release = fixture.existing ? { id: 1, html_url: 'https://example.test/release' } : null;
 const apiError = status => Object.assign(new Error(`API status ${status}`), { status });
 const github = { rest: {
+  pulls: { get: async args => {
+    calls.push(['getPull', args]);
+    return { data: fixture.pull };
+  } },
+  issues: {
+    getLabel: async () => ({ data: {} }),
+    addLabels: async args => calls.push(['addLabels', args]),
+  },
   git: { getRef: async args => {
     calls.push(['getRef', args]);
     if (fixture.tagStatus) throw apiError(fixture.tagStatus);
@@ -146,6 +154,27 @@ class ReleaseHandoffTests(unittest.TestCase):
         self.assertEqual(publish["if"], "needs.release-tag.outputs.should_release == 'true'")
         self.assertEqual(resolve_output(publish["with"]["release_tag"], {
             "needs": {"release-tag": {"outputs": {"tag": "v1.2.4"}}}}), "v1.2.4")
+
+
+class ReleasePolicyInputsTests(unittest.TestCase):
+    def test_caller_inputs_are_read_as_values(self):
+        step = workflow("release-policy.yml")["jobs"]["release-policy"]["steps"][0]
+        self.assertEqual(step["env"]["BASE_BRANCH"], "${{ inputs.base_branch }}")
+        self.assertEqual(step["env"]["PULL_REQUEST_NUMBER"], "${{ inputs.pull_request_number }}")
+        result = run_script(step["with"]["script"], {
+            "pull": {"number": 42, "base": {"ref": "release/next"}, "labels": [],
+                     "title": "fix: validated example"},
+        }, {"PULL_REQUEST_NUMBER": "42", "BASE_BRANCH": "release/next"})
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["calls"][0][1]["pull_number"], 42)
+        self.assertEqual(result["calls"][1][1]["labels"], ["release:patch"])
+
+    def test_invalid_pull_request_number_stops_before_api_calls(self):
+        step = workflow("release-policy.yml")["jobs"]["release-policy"]["steps"][0]
+        result = run_script(step["with"]["script"], {},
+                            {"PULL_REQUEST_NUMBER": "0", "BASE_BRANCH": "main"})
+        self.assertEqual(result["calls"], [])
+        self.assertEqual(result["errors"], ["A positive pull request number is required."])
 
 
 class PublisherTests(unittest.TestCase):

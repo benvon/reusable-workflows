@@ -15,12 +15,13 @@ on:
           - minor
           - patch
 
-permissions:
-  contents: write
-  pull-requests: read
+permissions: {}
 
 jobs:
   release-tag:
+    permissions:
+      contents: write
+      pull-requests: read
     uses: ./.github/workflows/release-tag.yml
     with:
       caller_event_name: ${{ github.event_name }}
@@ -28,6 +29,8 @@ jobs:
       manual_release_type: ${{ github.event.inputs.release_type || '' }}
 
   publish-release:
+    permissions:
+      contents: write
     needs: release-tag
     if: needs.release-tag.outputs.should_release == 'true'
     uses: ./.github/workflows/repo-publish-release.yml

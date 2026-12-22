@@ -50,13 +50,13 @@ jobs:
       created: ${{ steps.version.outputs.created }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
 
       - name: Resolve release signal
         id: signal
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           BASE_BRANCH: ${{ inputs.base_branch }}
           CALLER_EVENT_NAME: ${{ inputs.caller_event_name }}

@@ -16,10 +16,12 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: CI setup
         uses: ./.github/actions/ci-setup
 
       - name: Run quality command
-        run: ${{ inputs.quality_command }}
+        env:
+          QUALITY_COMMAND: ${{ inputs.quality_command }}
+        run: bash -e -c "$QUALITY_COMMAND"
