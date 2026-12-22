@@ -52,6 +52,11 @@ jobs:
       release_tag: ${{ needs.release-tag.outputs.tag }}
 ```
 
+The `quality_command`, `test_command`, and `build_command` inputs run shell
+commands supplied by the calling workflow. Set these inputs to commands defined
+by the caller's maintainers. Keep pull-request text and other untrusted values
+out of command inputs.
+
 Other repositories can use pinned references to these workflows or connect their
 own publisher to the same outputs. The Docker, GoReleaser, and macOS publishers
 still use the caller's ref; pass the resolved tag to an explicitly tag-aware

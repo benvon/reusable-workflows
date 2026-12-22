@@ -62,10 +62,10 @@ jobs:
         working-directory: ${{ inputs.working_directory }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: ${{ inputs.go_version_file }}
           check-latest: true
@@ -74,6 +74,12 @@ jobs:
 
       - name: Install pinned CI helper tools
         shell: bash
+        env:
+          GOLANGCI_LINT_VERSION: ${{ inputs.golangci_lint_version }}
+          GOSEC_VERSION: ${{ inputs.gosec_version }}
+          GOVULNCHECK_VERSION: ${{ inputs.govulncheck_version }}
+          GOIMPORTS_VERSION: ${{ inputs.goimports_version }}
+          STATICCHECK_VERSION: ${{ inputs.staticcheck_version }}
         run: |
           set -euo pipefail
 
@@ -90,21 +96,23 @@ jobs:
             go install "${module}@v${version#v}"
           }
 
-          install_go_tool "golangci-lint" "${{ inputs.golangci_lint_version }}" "github.com/golangci/golangci-lint/v2/cmd/golangci-lint"
-          install_go_tool "gosec" "${{ inputs.gosec_version }}" "github.com/securego/gosec/v2/cmd/gosec"
-          install_go_tool "govulncheck" "${{ inputs.govulncheck_version }}" "golang.org/x/vuln/cmd/govulncheck"
-          install_go_tool "goimports" "${{ inputs.goimports_version }}" "golang.org/x/tools/cmd/goimports"
-          install_go_tool "staticcheck" "${{ inputs.staticcheck_version }}" "honnef.co/go/tools/cmd/staticcheck"
+          install_go_tool "golangci-lint" "$GOLANGCI_LINT_VERSION" "github.com/golangci/golangci-lint/v2/cmd/golangci-lint"
+          install_go_tool "gosec" "$GOSEC_VERSION" "github.com/securego/gosec/v2/cmd/gosec"
+          install_go_tool "govulncheck" "$GOVULNCHECK_VERSION" "golang.org/x/vuln/cmd/govulncheck"
+          install_go_tool "goimports" "$GOIMPORTS_VERSION" "golang.org/x/tools/cmd/goimports"
+          install_go_tool "staticcheck" "$STATICCHECK_VERSION" "honnef.co/go/tools/cmd/staticcheck"
 
       - name: Add Go tool bin directory to PATH
         run: echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Run quality command
-        run: ${{ inputs.quality_command }}
+        env:
+          QUALITY_COMMAND: ${{ inputs.quality_command }}
+        run: bash -e -c "$QUALITY_COMMAND"
 
       - name: Upload coverage to Codecov
         if: inputs.upload_codecov && inputs.coverage_file != ''
-        uses: codecov/codecov-action@v6
+        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v6.0.2
         with:
           files: ${{ inputs.working_directory }}/${{ inputs.coverage_file }}
           flags: ${{ inputs.codecov_flags }}

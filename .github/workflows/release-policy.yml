@@ -21,11 +21,18 @@ jobs:
       pull-requests: write
     steps:
       - name: Validate title and sync release label
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          PULL_REQUEST_NUMBER: ${{ inputs.pull_request_number }}
+          BASE_BRANCH: ${{ inputs.base_branch }}
         with:
           script: |
-            const prNumber = Number(${{ inputs.pull_request_number }});
-            const baseBranch = ${{ toJSON(inputs.base_branch) }};
+            const prNumber = Number(process.env.PULL_REQUEST_NUMBER);
+            const baseBranch = process.env.BASE_BRANCH;
+            if (!Number.isSafeInteger(prNumber) || prNumber < 1) {
+              core.setFailed("A positive pull request number is required.");
+              return;
+            }
             const releaseLabels = {
               "release:major": {
                 color: "B60205",
