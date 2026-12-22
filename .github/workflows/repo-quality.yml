@@ -41,3 +41,37 @@ jobs:
 
       - name: Run workflow regression tests
         run: python -m unittest discover -s tests -v
+
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
+        with:
+          version: v1.33.1
+          min-severity: high
+          advanced-security: false
+          online-audits: false
+
+  mandatory-qa:
+    name: mandatory-qa
+    needs: [quality, security]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all QA jobs to succeed
+        env:
+          QA_RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 2 and all(.[]; .result == "success")' <<< "$QA_RESULTS"
